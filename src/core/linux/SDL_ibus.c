@@ -633,10 +633,14 @@ void SDL_IBus_Quit(void)
 
     dbus = SDL_DBus_GetContext();
 
-    /* if using portal, ibus_conn == session_conn; don't release it here. */
-    if (dbus && ibus_conn && !ibus_is_portal_interface) {
-        dbus->connection_close(ibus_conn);
+    if (dbus && ibus_conn) {
+        /* if using portal, ibus_conn == session_conn; drop the reference
+           taken in IBus_SetupConnection(), but don't close it here:
+           SDL_DBus_Quit() closes and releases the session connection. */
         dbus->connection_unref(ibus_conn);
+        if (!ibus_is_portal_interface) {
+            dbus->connection_close(ibus_conn);
+        }
     }
 
     ibus_conn = NULL;
